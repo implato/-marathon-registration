@@ -1,0 +1,33 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: marathon-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: marathon_db
+      MYSQL_USER: marathon
+      MYSQL_PASSWORD: marathon123
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./data.sql:/docker-entrypoint-initdb.d/data.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-proot123"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    image: tomcat:11-jdk17
+    container_name: marathon-app
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./marathon.war:/usr/local/tomcat/webapps/ROOT.war
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
